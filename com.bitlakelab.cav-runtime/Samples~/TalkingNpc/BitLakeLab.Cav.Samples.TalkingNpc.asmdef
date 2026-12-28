@@ -1,0 +1,26 @@
+{
+  "name": "BitLakeLab.Cav.Samples.TalkingNpc",
+  "rootNamespace": "",
+  "references": [
+    "BitLakeLab.Cav.Runtime",
+    "BitLakeLab.Cav.Runtime.Unity"
+  ],
+  "includePlatforms": [
+    "Android",
+    "Editor",
+    "iOS",
+    "LinuxStandalone64",
+    "macOSStandalone",
+    "WindowsStandalone64"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

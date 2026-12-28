@@ -1,0 +1,28 @@
+<!-- Everything that needs Unity (components, editor code, their tests, the sample), compiled as C# 9 against
+     the UnityEngine.Modules reference assemblies on NuGet and the stubs here. It only compiles: UnityEngine does not run outside Unity.
+     Defines: -p:UnityDefines=UNITY_EDITOR (default), UNITY_IOS or UNITY_ANDROID. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BitLakeLab.Cav.Runtime.Editor.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <UnityDefines Condition="'$(UnityDefines)' == ''">UNITY_EDITOR</UnityDefines>
+    <DefineConstants>$(DefineConstants);$(UnityDefines)</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Serialized fields are given their value by Unity; Awake and the like are called by it. -->
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0436;CS8632;NU1701</NoWarn>
+    <Package>$(MSBuildThisFileDirectory)../../com.bitlakelab.cav-runtime</Package>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Package)/Runtime/Unity/*.cs" />
+    <Compile Include="$(Package)/Editor/*.cs" Exclude="$(Package)/Editor/AssemblyInfo.cs" />
+    <Compile Include="$(Package)/Tests/Editor/*.cs;$(Package)/Tests/PlayMode/*.cs" />
+    <Compile Include="$(Package)/Samples~/**/*.cs" />
+    <ProjectReference Include="../core-lib/BitLakeLab.Cav.Runtime.csproj" />
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>
