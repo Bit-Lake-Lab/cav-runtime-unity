@@ -1,0 +1,6 @@
+<linker>
+  <!-- The runtime calls back into CavRuntime.HandlePiece, and scenes call the components' methods by name.
+       Unity reads this file through Editor/CavBuild.cs: link.xml files outside Assets are not found otherwise. -->
+  <assembly fullname="BitLakeLab.Cav.Runtime" preserve="all" />
+  <assembly fullname="BitLakeLab.Cav.Runtime.Unity" preserve="all" />
+</linker>

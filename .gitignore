@@ -1,0 +1,13 @@
+.claude/
+.DS_Store
+.archis/
+.chi/
+/dist/
+bin/
+obj/
+TestResults/
+__pycache__/
+# The native libraries: scripts/fetch-natives.py brings them, releases carry them.
+/com.bitlakelab.cav-runtime/Runtime/Plugins/**/libmesh_ffi.*
+/com.bitlakelab.cav-runtime/Runtime/Plugins/**/mesh_ffi.dll
+!*.meta

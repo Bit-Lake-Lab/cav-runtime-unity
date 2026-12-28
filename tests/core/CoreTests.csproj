@@ -1,0 +1,30 @@
+<!-- The package's core (no UnityEngine) and its tests, on .NET, against the real native library:
+     scripts/fetch-natives.py puts it in the package, and it is copied beside the tests. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BitLakeLab.Cav.Runtime.Tests</AssemblyName>
+    <DefineConstants>$(DefineConstants);NO_UNITY_ENGINE</DefineConstants>
+    <IsPackable>false</IsPackable>
+    <Package>$(MSBuildThisFileDirectory)../../com.bitlakelab.cav-runtime</Package>
+    <Plugins>$(Package)/Runtime/Plugins</Plugins>
+    <NativeLibrary Condition="'$(NativeLibrary)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">$(Plugins)/macOS/libmesh_ffi.dylib</NativeLibrary>
+    <NativeLibrary Condition="'$(NativeLibrary)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">$(Plugins)/Windows/x86_64/mesh_ffi.dll</NativeLibrary>
+    <NativeLibrary Condition="'$(NativeLibrary)' == ''">$(Plugins)/Linux/x86_64/libmesh_ffi.so</NativeLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="Package" Value="$([System.IO.Path]::GetFullPath('$(Package)'))" />
+    <Compile Include="$(Package)/Tests/Core/*.cs" />
+    <!-- The build steps need no more of Unity than these stubs. -->
+    <Compile Include="$(Package)/Editor/CavBuild.cs;$(Package)/Tests/Editor/*.cs;../unity-compile/BuildStubs.cs" />
+    <ProjectReference Include="../core-lib/BitLakeLab.Cav.Runtime.csproj" />
+    <None Include="$(NativeLibrary)" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
