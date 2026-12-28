@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "repo_id": "cdb_efad3d67a11b460a8674eb1445249474",
+  "created_at": "2026-12-28T15:45:14Z",
+  "hash_default": "blake3-256",
+  "metadata_backend": "redb",
+  "encryption": {
+    "enabled": false,
+    "mode": null
+  },
+  "defaults": {
+    "compression": "zstd:3",
+    "policy": "auto",
+    "gc_grace_secs": 3600,
+    "delta_max_chain": 16
+  }
+}

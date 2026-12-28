@@ -8,7 +8,7 @@ Unity 2022.3 LTS or later (Unity 6 included), Mono and IL2CPP.
 
 ## Install
 
-Download from the [latest release](https://github.com/Bit-Lake-Lab/cav-unity/releases):
+Download from the [latest release](https://github.com/Bit-Lake-Lab/cav-runtime-unity/releases):
 
 - **`com.bitlakelab.cav-runtime-<version>.tgz`**: *Window > Package Manager > + > Install package
   from tarball*; or
@@ -89,7 +89,10 @@ Runtime component (or call `CavUnity.InstallPackAsync` and open a runtime on the
 The first start unpacks it to the player's data folder, so the model takes its size twice on disk.
 A pack made on one system works on all the others.
 
-**Your own models.** `CavRuntimeOptions.Source` takes a CAVS DB repository: a URL or a folder.
+**Your own models.** Convert a Hugging Face, MLX, GGUF or PyTorch model with the free CavChat app, try
+it in the editor and ship it in a model pack:
+[step by step](com.bitlakelab.cav-runtime/Documentation~/converted-models.md).
+`CavRuntimeOptions.Source` takes the folder it writes, or the URL of a CAVS DB repository.
 
 A model has its publisher's licence, and shipping it in a game is distributing it. Read
 `LicenseAsync(id)` first.
@@ -132,8 +135,7 @@ editor as below. *Packaged* means the library is in the package and has not run 
 
 The C# code is under the [Apache License 2.0](LICENSE). The native libraries are proprietary
 software of Bit Lake Lab, distributed in binary form only: see
-[LICENSE-BINARIES.md](LICENSE-BINARIES.md), whose terms are still a draft under legal review. They
-include third-party software, listed with its licences in
+[LICENSE-BINARIES.md](LICENSE-BINARIES.md). They include third-party software, listed with its licences in
 [Third-Party Notices.txt](com.bitlakelab.cav-runtime/Third-Party%20Notices.txt).
 
 ## Working on the package
@@ -147,7 +149,8 @@ python3 scripts/package.py                # dist/: .tgz, .unitypackage, SHA256SU
 ```
 
 `CAV_RUNTIME_TEST_SPEECH=phonon-31m-en` and `CAV_RUNTIME_TEST_TOOLS=qwen3-0.6b` add the tests of
-speech and tools.
+speech and tools. `CAV_RUNTIME_TEST_CONVERTED=<folder>` and `CAV_RUNTIME_TEST_CONVERTED_MODEL=<name>`
+run those of converted models with yours; without them they use the small one in `tests/converted-model`.
 
 **In the Unity editor:**
 

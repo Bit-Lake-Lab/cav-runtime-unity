@@ -11,8 +11,9 @@ namespace BitLakeLab.Cav.Runtime
         public string DataDirectory { get; set; }
         /// <summary>The catalog models are named from: a URL, a file:// URL or a path. Null or empty for none.</summary>
         public string Catalog { get; set; } = CavRuntime.DefaultCatalog;
-        /// <summary>Your own CAVS DB model repository: a server's URL, a static export's URL or a folder.
-        /// Null: models come from <see cref="Catalog"/> only.</summary>
+        /// <summary>Your own CAVS DB model repository: a server's URL, a static export's URL or a folder, such as
+        /// the one CavChat's Model converter writes. A folder must exist and allow writing.
+        /// Null: models come from <see cref="Catalog"/>, and from the model pack in the data folder if there is one.</summary>
         public string Source { get; set; }
         /// <summary>Bearer token for <see cref="Source"/>. Anything a game ships can be read by its players.</summary>
         public string Token { get; set; }

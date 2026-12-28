@@ -10,6 +10,6 @@ decisions (`CavDecision`), embeddings, speech to text and text to speech.
 
 Import the *Talking NPC* sample from the Package Manager for a guard who talks and decides.
 *Tools > CAV Runtime* checks the installation and builds model packs, which ship a model inside
-the game.
+the game. To use models of your own, converted with the CavChat app: [Your own models](https://github.com/Bit-Lake-Lab/cav-runtime-unity/blob/main/com.bitlakelab.cav-runtime/Documentation~/converted-models.md).
 
-Documentation: https://github.com/Bit-Lake-Lab/cav-unity#readme
+Documentation: https://github.com/Bit-Lake-Lab/cav-runtime-unity#readme

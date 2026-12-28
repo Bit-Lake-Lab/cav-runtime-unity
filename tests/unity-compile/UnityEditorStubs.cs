@@ -10,7 +10,12 @@ namespace UnityEditor
     [AttributeUsage(AttributeTargets.Method)] public class InitializeOnLoadMethodAttribute : Attribute { }
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)] public sealed class MenuItem : Attribute { public MenuItem(string itemName) { } }
     public static class AssemblyReloadEvents { public delegate void AssemblyReloadCallback(); public static event AssemblyReloadCallback beforeAssemblyReload { add { } remove { } } }
-    public static class EditorApplication { public static event Action quitting { add { } remove { } } }
+    public static class EditorApplication
+    {
+        public delegate void CallbackFunction();
+        public static CallbackFunction delayCall;
+        public static event Action quitting { add { } remove { } }
+    }
     public class EditorWindow : ScriptableObject
     {
         public Vector2 minSize { get; set; }
@@ -25,8 +30,10 @@ namespace UnityEditor
         public static string TextField(GUIContent label, string text, params GUILayoutOption[] options) => text;
         public static string TextField(string label, string text, params GUILayoutOption[] options) => text;
         public static void LabelField(string label, GUIStyle style, params GUILayoutOption[] options) { }
+        public class HorizontalScope : GUI.Scope { public HorizontalScope(params GUILayoutOption[] options) { } public override void CloseScope() { } }
         public static Rect GetControlRect(params GUILayoutOption[] options) => default;
     }
+    public static class EditorUtility { public static string OpenFolderPanel(string title, string folder, string defaultName) => ""; }
     public static class EditorGUI
     {
         public static void ProgressBar(Rect position, float value, string text) { }
