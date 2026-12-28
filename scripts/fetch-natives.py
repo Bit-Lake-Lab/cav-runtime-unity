@@ -44,6 +44,9 @@ class Archive:
         name = next(n for n in self.names if n == member or n.endswith("/" + member))
         return self.zip.open(name) if self.zip else self.tar.extractfile(name)
 
+    def close(self) -> None:
+        (self.zip or self.tar).close()
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -68,6 +71,7 @@ def main() -> int:
             archive = Archive(path)
             built = archive.open("BUILT_FROM").read().decode().strip()
             if built != spec["built_from"]:
+                archive.close()
                 print(f"{file}: built from {built}, natives.json says {spec['built_from']}", file=sys.stderr)
                 return 1
             target = PLUGINS / info["plugin"]
@@ -75,6 +79,7 @@ def main() -> int:
             with archive.open(info["member"]) as r, target.open("wb") as f:
                 shutil.copyfileobj(r, f)
             print(f"{name}: {info['plugin']} ({target.stat().st_size // 1000000} MB)")
+            archive.close()
             if not args.source:
                 path.unlink()
     return 0
