@@ -15,6 +15,7 @@ Download from the [latest release](https://github.com/Bit-Lake-Lab/cav-unity/rel
 - **`cav-runtime-unity-<version>.unitypackage`**: *Assets > Import Package > Custom Package*.
 
 Both carry the native libraries. This repository does not, so its Git URL is not enough.
+Unity 6.3 and later mark packages without a Unity signature with a warning; this one has none yet.
 *Tools > CAV Runtime > Check Installation* writes the runtime's version and this computer's
 hardware to the console.
 
