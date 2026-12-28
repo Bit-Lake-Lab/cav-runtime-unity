@@ -54,7 +54,7 @@ namespace BitLakeLab.Cav.Runtime
             set => _defaultDataDirectory = value;
         }
 
-        /// <summary>The native library's version (for instance 0.9.22), or null when it does not load here.</summary>
+        /// <summary>The native library's version (for instance 0.10.0), or null when it does not load here.</summary>
         public static string RuntimeVersion
         {
             get
@@ -551,7 +551,8 @@ namespace BitLakeLab.Cav.Runtime
         // ---- decisions, embeddings, speech -----------------------------------------------
 
         /// <summary>Answers typed questions about a state: a probability for every option, nothing written.
-        /// Needs runtime 0.10.0 or later; an older library throws <see cref="CavRuntimeException.Unsupported"/>.</summary>
+        /// Any chat model of the catalog answers, but the smallest ones little better than by chance: prefer one
+        /// made to decide, such as tev1-0.8b.</summary>
         public async Task<DecisionResult> DecideAsync(string model, DecisionRequest request) =>
             new DecisionResult(await DecideJsonAsync(model, request.ToJson()).ConfigureAwait(false));
 

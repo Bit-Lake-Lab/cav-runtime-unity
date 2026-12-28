@@ -33,6 +33,8 @@ jobs:
           dotnet-version: 10.0.x
       - run: python scripts/make-meta.py --check
       - run: python scripts/fetch-natives.py --platform host
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: dotnet test tests/core --logger "console;verbosity=normal"
 
   unity-compile:

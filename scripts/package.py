@@ -60,6 +60,8 @@ def problems(version: str) -> list:
         source = ROOT / ("LICENSE" if name == "LICENSE.md" else name)
         if (PACKAGE / name).read_text() != source.read_text():
             out.append(f"{name} in the package differs from {source.name}: copy it again")
+    if not (PACKAGE / "Third-Party Notices.txt").exists():
+        out.append("the package has no Third-Party Notices.txt: run scripts/fetch-natives.py")
     return out
 
 

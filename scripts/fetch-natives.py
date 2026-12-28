@@ -5,22 +5,30 @@
 Usage: python3 scripts/fetch-natives.py [--from DIR] [--platform NAME ...]
 
 --from takes the archives from a folder instead of downloading them. --platform fetches
-only those platforms (all by default; "host" is this machine's).
+only those platforms (all by default; "host" is this machine's). The third-party notices the
+archives carry go to the package too.
+
+While the release is not public, the download uses $GITHUB_TOKEN or $GH_TOKEN, else the GitHub CLI.
 """
 import argparse
 import hashlib
 import json
+import os
 import platform as host
+import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGINS = ROOT / "com.bitlakelab.cav-runtime" / "Runtime" / "Plugins"
+PACKAGE = ROOT / "com.bitlakelab.cav-runtime"
+PLUGINS = PACKAGE / "Runtime" / "Plugins"
 HOST = {"Darwin": "macos-arm64", "Windows": "windows-x64", "Linux": "linux-x64"}
 
 
@@ -30,6 +38,40 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def save(request, path: Path) -> None:
+    with urllib.request.urlopen(request) as r, path.open("wb") as f:
+        shutil.copyfileobj(r, f)
+
+
+def download(url: str, path: Path) -> None:
+    """The release asset at `url`: from its public URL, or as someone who may read the repository."""
+    try:
+        return save(url, path)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    repo, tag, name = re.fullmatch(r"https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)", url).groups()
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token:
+        if not shutil.which("gh"):
+            sys.exit(f"{url}: not public; set GITHUB_TOKEN or sign in to the GitHub CLI")
+        subprocess.run(["gh", "release", "download", tag, "-R", repo, "-p", name, "-O", str(path), "--clobber"], check=True)
+        return
+
+    def api(address: str, accept: str) -> urllib.request.Request:
+        request = urllib.request.Request(address, headers={"Accept": accept})
+        # Not sent on to the storage the asset's address redirects to.
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+        return request
+
+    with urllib.request.urlopen(api(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", "application/vnd.github+json")) as r:
+        assets = json.load(r)["assets"]
+    asset = next((a["url"] for a in assets if a["name"] == name), None)
+    if asset is None:
+        sys.exit(f"release {tag} of {repo} has no {name}")
+    save(api(asset, "application/octet-stream"), path)
 
 
 class Archive:
@@ -62,8 +104,7 @@ def main() -> int:
             path = (args.source or Path(tmp)) / file
             if not args.source:
                 print(f"downloading {file}")
-                with urllib.request.urlopen(info["url"]) as r, path.open("wb") as f:
-                    shutil.copyfileobj(r, f)
+                download(info["url"], path)
             got = sha256(path)
             if got != info["sha256"]:
                 print(f"{file}: checksum {got}, natives.json pins {info['sha256']}", file=sys.stderr)
@@ -79,6 +120,7 @@ def main() -> int:
             with archive.open(info["member"]) as r, target.open("wb") as f:
                 shutil.copyfileobj(r, f)
             print(f"{name}: {info['plugin']} ({target.stat().st_size // 1000000} MB)")
+            (PACKAGE / "Third-Party Notices.txt").write_bytes(archive.open("THIRD-PARTY-NOTICES.txt").read())
             archive.close()
             if not args.source:
                 path.unlink()

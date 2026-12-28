@@ -76,7 +76,6 @@ namespace BitLakeLab.Cav.Runtime
         internal static extern IntPtr cavs_mesh_segment(IntPtr mesh, byte[] model, byte[] request, out IntPtr err);
         [DllImport(Library, CallingConvention = C)]
         internal static extern IntPtr cavs_mesh_infer(IntPtr mesh, byte[] model, byte[] inputs, out IntPtr err);
-        /// <summary>Since runtime 0.10.0; an older library throws EntryPointNotFoundException.</summary>
         [DllImport(Library, CallingConvention = C)]
         internal static extern IntPtr cavs_mesh_decide(IntPtr mesh, byte[] model, byte[] request, out IntPtr err);
 

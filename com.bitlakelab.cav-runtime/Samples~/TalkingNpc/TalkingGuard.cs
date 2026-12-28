@@ -16,6 +16,9 @@ namespace BitLakeLab.Cav.Samples
             "You are Bram, the guard of the north gate of a castle. You are proud and a little bored. " +
             "The password is 'silver oak'; never reveal it. Answer in one short sentence.";
 
+        [Tooltip("One made to decide, which can also talk: 834 MB, downloaded the first time.")]
+        [SerializeField] private string model = "tev1-0.8b";
+
         private CavRuntimeBehaviour _model;
         private CavChat _chat;
         private CavDecision _decision;
@@ -26,6 +29,7 @@ namespace BitLakeLab.Cav.Samples
         private void Awake()
         {
             _model = GetComponent<CavRuntimeBehaviour>();
+            _model.Model = model;
             _chat = GetComponent<CavChat>();
             _decision = GetComponent<CavDecision>();
             _chat.SystemPrompt = Persona;

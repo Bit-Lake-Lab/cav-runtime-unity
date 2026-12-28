@@ -262,25 +262,47 @@ namespace BitLakeLab.Cav.Runtime.Tests
         }
 
         [Test]
-        public void DecideAnswersOrSaysWhyNot() => Run(() => WithModel(async rt =>
+        public void DecideAnswersEveryQuestion() => Run(() => WithModel(async rt =>
         {
-            var request = new DecisionRequest("The player shouts: open the gate or I will burn this castle down!")
-                .Choice("action", "What does the guard do?", "open_gate", "refuse", "call_for_help")
+            var options = new[] { "open_gate", "refuse", "call_for_help" };
+            var d = await rt.DecideAsync(Model, new DecisionRequest("The player shouts: open the gate or I will burn this castle down!")
+                .Choice("action", "What does the guard do?", options)
                 .Noul("threat", "Is the player threatening the guard?")
-                .Score("anger", "How angry is the player?", "calm", "annoyed", "furious");
-            var version = new Version(CavRuntime.RuntimeVersion.Split('-')[0]);
-            if (version < new Version(0, 10))
-            {
-                var e = await Fails(() => rt.DecideAsync(Model, request));
-                Assert.AreEqual(CavRuntimeException.Unsupported, e.Code);
-                StringAssert.Contains("newer", e.Message);
-                return;
-            }
-            var d = await rt.DecideAsync(Model, request);
-            CollectionAssert.Contains(new[] { "open_gate", "refuse", "call_for_help" }, d["action"].Choice);
-            Assert.AreEqual(1, d["action"].Probabilities.Values.Sum(), 0.01);
+                .Score("anger", "How angry is the player?", "calm", "annoyed", "furious"));
+            Assert.AreEqual(3, d.Answers.Count);
+
+            var action = d["action"];
+            Assert.AreEqual("choice", action.Type);
+            CollectionAssert.AreEquivalent(options, action.Probabilities.Keys);
+            Assert.AreEqual(1, action.Probabilities.Values.Sum(), 0.01);
+            Assert.AreEqual(action.Probabilities.Values.Max(), action.Probabilities[action.Choice], 1e-9);
+            Assert.That(action.Confidence, Is.InRange(0, 1));
+
+            Assert.AreEqual("noul", d["threat"].Type);
             Assert.That(d["threat"].Noul, Is.InRange(0, 1));
-            Assert.That(d["anger"].Score, Is.InRange(0, 2));
+            Assert.IsNotNull(d["threat"].Raw["noul"]);
+
+            var anger = d["anger"];
+            Assert.AreEqual("score", anger.Type);
+            CollectionAssert.AreEquivalent(new[] { "0", "1", "2" }, anger.Probabilities.Keys);
+            Assert.AreEqual(anger.Probabilities["1"] + 2 * anger.Probabilities["2"], anger.Score, 0.01);
+            Assert.That(anger.Confidence, Is.InRange(0, 1));
+
+            // The state may be JSON, and the same question has the same answer.
+            var state = new JObject { ["player"] = "bows", ["gold"] = 5 };
+            var once = await rt.DecideAsync(Model, new DecisionRequest(state).Choice("action", "What does the guard do?", options));
+            var again = await rt.DecideAsync(Model, new DecisionRequest(state).Choice("action", "What does the guard do?", options));
+            Assert.AreEqual(once["action"].Choice, again["action"].Choice);
+            TestContext.WriteLine(d.Raw);
+        }));
+
+        [Test]
+        public void DecideRefusesABadQuestion() => Run(() => WithModel(async rt =>
+        {
+            var e = await Fails(() => rt.DecideAsync(Model, new DecisionRequest("Hello").Score("anger", "How angry?", "only one level")));
+            Assert.AreEqual("MESH-E-INVALID", e.Code);
+            StringAssert.Contains("anger", e.Message);
+            Assert.AreEqual("MESH-E-INVALID", (await Fails(() => rt.DecideAsync(Model, new DecisionRequest("Hello")))).Code);
         }));
 
         [Test]

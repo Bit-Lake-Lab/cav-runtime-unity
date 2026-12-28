@@ -9,3 +9,6 @@ The source code in this repository is licensed under the Apache License, Version
 The CAV Runtime libraries that the released packages carry (libmesh_ffi.dylib, libmesh_ffi.so,
 libmesh_ffi.a, mesh_ffi.dll) are not covered by the Apache License. Their terms are in
 LICENSE-BINARIES.md.
+
+Those libraries include third-party software. It is listed, with its licences, in
+"Third-Party Notices.txt" in the package (com.bitlakelab.cav-runtime).

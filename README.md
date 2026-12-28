@@ -49,14 +49,17 @@ using var rt = await CavRuntime.OpenAsync();
 await rt.EnsureAsync("smollm-135m", p => Debug.Log(p));          // downloads it the first time
 var reply = await rt.ChatAsync("smollm-135m", new ChatRequest("Hello!"), piece => Debug.Log(piece));
 
-var d = await rt.DecideAsync("smollm-135m", new DecisionRequest("The player offers 5 coins to pass.")
+await rt.EnsureAsync("tev1-0.8b");                               // a small model made to decide
+var d = await rt.DecideAsync("tev1-0.8b", new DecisionRequest("The player offers 5 coins to pass.")
     .Choice("action", "What does the guard do?", "open_gate", "refuse", "call_for_help")
     .Noul("offended", "Is the guard offended?"));                // a probability, 0 to 1
 if (d["action"].Choice == "open_gate") gate.Open();
 ```
 
 `DecideAsync` gives a probability to each option and writes no text, so the answer is always one
-of yours. It needs runtime 0.10.0 or later (`CavRuntime.RuntimeVersion`).
+of yours. Any chat model of the catalog answers, but choose one that is good at it. We asked three
+situations of the sample's guard with his three options in every order, 18 questions: `tev1-0.8b`
+got 17 right, `qwen3-0.6b` 13, and `smollm-135m` always took the first option.
 
 | To | Call |
 |---|---|
@@ -69,7 +72,8 @@ of yours. It needs runtime 0.10.0 or later (`CavRuntime.RuntimeVersion`).
 | Use raw JSON | `ChatJsonAsync`, `DecideJsonAsync`..., and `.Raw` on every answer |
 
 **Example.** Package Manager > CAV Runtime > Samples > *Talking NPC* > Import. Put `TalkingGuard` on
-an empty object and press Play: a guard talks, then decides whether to open his gate.
+an empty object and press Play: a guard talks, then decides whether to open his gate. It downloads
+`tev1-0.8b` (834 MB) the first time.
 `smollm-135m` is there to try things fast; for a character worth talking to, choose a larger model.
 
 ## Models
@@ -128,7 +132,9 @@ editor as below. *Packaged* means the library is in the package and has not run 
 
 The C# code is under the [Apache License 2.0](LICENSE). The native libraries are proprietary
 software of Bit Lake Lab, distributed in binary form only: see
-[LICENSE-BINARIES.md](LICENSE-BINARIES.md), whose terms are still a draft under legal review.
+[LICENSE-BINARIES.md](LICENSE-BINARIES.md), whose terms are still a draft under legal review. They
+include third-party software, listed with its licences in
+[Third-Party Notices.txt](com.bitlakelab.cav-runtime/Third-Party%20Notices.txt).
 
 ## Working on the package
 
