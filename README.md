@@ -93,9 +93,9 @@ A model has its publisher's licence, and shipping it in a game is distributing i
 
 | Platform | State |
 |---|---|
-| macOS 13+, Apple silicon (editor and player) | library tested; not on Intel Macs |
-| Windows x64 (editor and player) | packaged |
-| Linux x64 (editor and player), glibc 2.28+ | packaged |
+| macOS 13+, Apple silicon (editor and player) | tested; not on Intel Macs |
+| Windows x64 (editor and player) | tested |
+| Linux x64 (editor and player), glibc 2.28+ | tested |
 | Android arm64, API 24+ | packaged |
 | iOS 15+, devices (not the simulator) | packaged; the library links with the frameworks the package asks for |
 
@@ -104,7 +104,8 @@ desktop player. The assemblies leave themselves out of those builds; put the cod
 in an assembly with the same platforms.
 
 *Tested* means the package's C# core ran against the real library and real models, on .NET and on
-Mono. The components are checked by the compiler; run them in your editor as below.
+Mono; each pull request runs it again. The components are checked by the compiler; run them in your
+editor as below. *Packaged* means the library is in the package and has not run in a Unity game yet.
 
 ## Things to know
 
