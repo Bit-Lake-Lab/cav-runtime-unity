@@ -27,15 +27,24 @@ namespace BitLakeLab.Cav.Runtime
         private const string Marker = "pack.json";
         private const int MaxIndex = 64 * 1024 * 1024;
 
+        // The folder a runtime opened without a source uses as one: converted models, if a pack brings them.
+        private const string Repository = "source/";
+        // The signed catalog last read. Without a network the runtime looks there before it looks in a source.
+        private const string KeptCatalog = "catalog-v5.json";
+
         // What a runtime makes again by itself, or belongs to the machine it ran on.
-        private static readonly string[] Skipped = { "cache/views/", "cache/in-use/", "downloads/", "source/", "catalog-v5.json", "cache/tensors/.verified" };
+        private static readonly string[] Skipped = { "cache/views/", "cache/in-use/", "downloads/", Repository, KeptCatalog, "cache/tensors/.verified" };
 
         /// <summary>Downloads and converts <paramref name="models"/> into <paramref name="workDirectory"/>, a
-        /// folder of its own that later builds reuse, and writes them to <paramref name="file"/>.</summary>
-        /// <param name="models">The models, by catalog id.</param>
+        /// folder of its own that later builds reuse, and writes them to <paramref name="file"/>.
+        /// <para>With a folder of converted models as the options' <see cref="CavRuntimeOptions.Source"/>, the whole
+        /// folder goes in the pack, with every model it holds. A runtime opened on the unpacked folder, with no
+        /// Source of its own, finds them.</para></summary>
+        /// <param name="models">The models, by catalog id or by the name they were converted with. The catalog's come first.</param>
         /// <param name="file">The pack to write.</param>
         /// <param name="workDirectory">Where the models are made. Models left there by earlier builds and not asked for now are removed.</param>
-        /// <param name="options">The catalog or the source to take them from; its data folder is ignored.</param>
+        /// <param name="options">The catalog and the folder of converted models to take them from; its data folder is ignored.
+        /// Open the unpacked pack with the same Catalog.</param>
         /// <param name="onProgress">Each model's progress, where this was called from.</param>
         /// <param name="ct">Stops it.</param>
         public static async Task BuildAsync(IReadOnlyCollection<string> models, string file, string workDirectory,
@@ -43,11 +52,14 @@ namespace BitLakeLab.Cav.Runtime
         {
             if (models.Count == 0) throw new ArgumentException("a pack needs at least one model", nameof(models));
             options = options ?? new CavRuntimeOptions();
+            var source = string.IsNullOrEmpty(options.Source) ? null : Path.GetFullPath(options.Source);
+            if (source != null && !File.Exists(Path.Combine(source, "superblock.json")))
+                throw new ArgumentException("not a folder of converted models (it has no superblock.json): " + options.Source, nameof(options));
             var rt = await CavRuntime.OpenAsync(new CavRuntimeOptions
             {
                 DataDirectory = workDirectory,
                 Catalog = options.Catalog,
-                Source = options.Source,
+                Source = source,
                 Token = options.Token,
                 Requires = options.Requires,
                 Extra = options.Extra,
@@ -67,7 +79,7 @@ namespace BitLakeLab.Cav.Runtime
             {
                 await rt.CloseAsync();
             }
-            await Task.Run(() => Write(models, file, workDirectory, ct), ct);
+            await Task.Run(() => Write(models, file, workDirectory, source, ct), ct);
         }
 
         /// <summary>The models a pack holds.</summary>
@@ -86,16 +98,21 @@ namespace BitLakeLab.Cav.Runtime
         public static Task<string> InstallAsync(string file, string parentDirectory, IProgress<float> onProgress = null, CancellationToken ct = default) =>
             Task.Run(() => Install(file, parentDirectory, onProgress, ct), ct);
 
-        private static void Write(IReadOnlyCollection<string> models, string file, string root, CancellationToken ct)
+        private static void Write(IReadOnlyCollection<string> models, string file, string root, string source, CancellationToken ct)
         {
-            root = Path.GetFullPath(root);
-            var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
-                .Select(f => f.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar).Replace('\\', '/'))
-                .Where(f => !Skipped.Any(s => f.StartsWith(s, StringComparison.Ordinal)))
-                .OrderBy(f => f, StringComparer.Ordinal).ToList();
+            // Each file by its path in the pack.
+            var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var f in FilesOf(root))
+                if (!Skipped.Any(s => f.Key.StartsWith(s, StringComparison.Ordinal))) files.Add(f.Key, f.Value);
+            if (source != null)
+            {
+                foreach (var f in FilesOf(source)) files.Add(Repository + f.Key, f.Value);
+                var catalog = Path.Combine(root, KeptCatalog);
+                if (File.Exists(catalog)) files.Add(KeptCatalog, catalog);
+            }
             var index = new JObject { ["models"] = new JArray(models) };
             var list = new JArray();
-            foreach (var f in files) list.Add(new JObject { ["path"] = f, ["size"] = new FileInfo(Path.Combine(root, f)).Length });
+            foreach (var f in files) list.Add(new JObject { ["path"] = f.Key, ["size"] = new FileInfo(f.Value).Length });
             var temporary = file + ".part";
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)));
             try
@@ -106,7 +123,7 @@ namespace BitLakeLab.Cav.Runtime
                     var buffer = new byte[1 << 20];
                     hash.AppendData(Encoding.UTF8.GetBytes(Json.Write(list)));
                     foreach (var f in files)
-                        using (var s = File.OpenRead(Path.Combine(root, f)))
+                        using (var s = File.OpenRead(f.Value))
                             for (int n; (n = s.Read(buffer, 0, buffer.Length)) > 0;)
                             {
                                 ct.ThrowIfCancellationRequested();
@@ -124,7 +141,7 @@ namespace BitLakeLab.Cav.Runtime
                     foreach (var f in files)
                     {
                         ct.ThrowIfCancellationRequested();
-                        using (var s = File.OpenRead(Path.Combine(root, f))) s.CopyTo(o, 1 << 20);
+                        using (var s = File.OpenRead(f.Value)) s.CopyTo(o, 1 << 20);
                     }
                 }
                 if (File.Exists(file)) File.Delete(file);
@@ -134,6 +151,13 @@ namespace BitLakeLab.Cav.Runtime
             {
                 if (File.Exists(temporary)) File.Delete(temporary);
             }
+        }
+
+        private static IEnumerable<KeyValuePair<string, string>> FilesOf(string directory)
+        {
+            directory = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return Directory.GetFiles(directory, "*", SearchOption.AllDirectories)
+                .Select(f => new KeyValuePair<string, string>(f.Substring(directory.Length + 1).Replace('\\', '/'), f));
         }
 
         private static JObject ReadIndex(Stream s)

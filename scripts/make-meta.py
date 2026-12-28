@@ -34,6 +34,7 @@ ON = {
 
 
 def guid(path: Path) -> str:
+    # The repository's first name: changing it would change every GUID, and break the projects that use them.
     return hashlib.md5(("cav-unity/" + path.relative_to(PACKAGE).as_posix()).encode()).hexdigest()
 
 

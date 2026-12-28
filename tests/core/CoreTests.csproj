@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="Package" Value="$([System.IO.Path]::GetFullPath('$(Package)'))" />
+    <AssemblyMetadata Include="ConvertedModel" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../converted-model/repository'))" />
     <Compile Include="$(Package)/Tests/Core/*.cs" />
     <!-- The build steps need no more of Unity than these stubs. -->
     <Compile Include="$(Package)/Editor/CavBuild.cs;$(Package)/Tests/Editor/*.cs;../unity-compile/BuildStubs.cs" />

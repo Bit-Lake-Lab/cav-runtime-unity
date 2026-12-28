@@ -35,7 +35,7 @@ namespace BitLakeLab.Cav.Runtime
         public const string DefaultCatalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog";
 
         /// <summary>This package's version.</summary>
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         // The native engine works on this thread; mobile systems give a secondary thread little stack.
         private const int StackBytes = 8 * 1024 * 1024;
@@ -101,14 +101,14 @@ namespace BitLakeLab.Cav.Runtime
             var root = Path.GetFullPath(options.Root);
             Directory.CreateDirectory(root);
             DataDirectory = root;
-            _catalogOnly = string.IsNullOrEmpty(options.Source);
             var source = options.Source;
-            if (_catalogOnly)
+            if (string.IsNullOrEmpty(source))
             {
-                // The runtime needs a source; an empty folder stands in, and models come from the
-                // catalog alone.
+                // The runtime needs a source. An unpacked model pack may have converted models here;
+                // otherwise an empty folder stands in, and models come from the catalog alone.
                 source = Path.Combine(root, "source");
                 Directory.CreateDirectory(source);
+                _catalogOnly = !File.Exists(Path.Combine(source, "superblock.json"));
             }
             var cfg = new JObject { ["data_dir"] = root, ["source"] = source };
             if (!string.IsNullOrEmpty(options.Catalog)) cfg["catalog"] = options.Catalog;

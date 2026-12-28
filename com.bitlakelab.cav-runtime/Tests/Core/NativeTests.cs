@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -14,7 +15,8 @@ namespace BitLakeLab.Cav.Runtime.Tests
     /// <summary>
     /// The real library and a real model: smollm-135m (92 MB, downloaded the first time), or the one
     /// CAV_RUNTIME_TEST_MODEL names; "none" skips these. CAV_RUNTIME_TEST_DATA keeps its folder between
-    /// runs. CAV_RUNTIME_TEST_SPEECH and CAV_RUNTIME_TEST_ASR name models for speech, skipped without them.
+    /// runs. CAV_RUNTIME_TEST_CONVERTED and CAV_RUNTIME_TEST_CONVERTED_MODEL name a folder of converted models
+    /// and one in it. CAV_RUNTIME_TEST_SPEECH and CAV_RUNTIME_TEST_ASR name models for speech, skipped without them.
     /// </summary>
     public class NativeTests
     {
@@ -376,5 +378,85 @@ namespace BitLakeLab.Cav.Runtime.Tests
                 Assert.IsNotEmpty((await rt.ChatAsync(Model, new ChatRequest("Hi") { MaxTokens = 8 })).Text);
             }
         });
+
+        // A folder CavChat's converter wrote and a model in it; the repository's own unless told.
+        private static readonly string Converted = Env("CAV_RUNTIME_TEST_CONVERTED") ?? typeof(NativeTests).Assembly
+            .GetCustomAttributes(typeof(AssemblyMetadataAttribute), false).Cast<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "ConvertedModel")?.Value;
+        private static readonly string ConvertedModel = Env("CAV_RUNTIME_TEST_CONVERTED_MODEL") ?? "tiny-stories";
+
+        private static string CopyOfConverted(string name)
+        {
+            if (Converted == null) Assert.Ignore("CAV_RUNTIME_TEST_CONVERTED is not set");
+            var to = Fresh(name);
+            foreach (var f in Directory.GetFiles(Converted, "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(to, f.Substring(Converted.Length).TrimStart('/', '\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy));
+                File.Copy(f, copy);
+            }
+            return to;
+        }
+
+        private static async Task Talks(CavRuntime rt, string model)
+        {
+            Assert.AreEqual(0, (long)(await rt.EnsureAsync(model))["bytes_fetched"]);
+            Assert.IsNotEmpty((await rt.ChatAsync(model, new ChatRequest("Once upon a time") { MaxTokens = 16, Temperature = 0 })).Text);
+        }
+
+        /// <summary>A pack of converted models alone, with no catalog anywhere and their folder gone.</summary>
+        [Test]
+        public void ConvertedModelRunsFromItsFolderAndFromAPack() => Run(async () =>
+        {
+            var folder = CopyOfConverted("converted");
+            using (var rt = new CavRuntime(new CavRuntimeOptions { DataDirectory = Fresh("converted-data"), Catalog = "", Source = folder }))
+            {
+                await Talks(rt, ConvertedModel);
+                // The toy model has no tokens to answer a choice with.
+                if (ConvertedModel != "tiny-stories")
+                {
+                    var d = await rt.DecideAsync(ConvertedModel, new DecisionRequest("The player offers a coin.").Choice("action", "What now?", "open", "refuse"));
+                    Assert.Contains(d["action"].Choice, new[] { "open", "refuse" });
+                }
+            }
+
+            var file = Path.Combine(Data, "converted" + CavModelPack.Extension);
+            await CavModelPack.BuildAsync(new[] { ConvertedModel }, file, Fresh("converted-work"), new CavRuntimeOptions { Catalog = "", Source = folder });
+            Directory.Delete(folder, true);
+            var dir = await CavModelPack.InstallAsync(file, Fresh("converted-player"));
+            for (var start = 0; start < 2; start++)
+                using (var rt = new CavRuntime(new CavRuntimeOptions { DataDirectory = dir, Catalog = "" })) await Talks(rt, ConvertedModel);
+        });
+
+        /// <summary>One pack with a catalog model and a converted one, run when the catalog cannot be reached.</summary>
+        [Test]
+        public void ConvertedAndCatalogModelsShareAPack() => Run(() => WithModel(async first =>
+        {
+            await first.CatalogAsync();
+            // The signed catalog as a file, so that it can go away.
+            var kept = JObject.Parse(File.ReadAllText(Path.Combine(ModelDir, "catalog-v5.json")));
+            var catalog = Path.Combine(Data, "catalog.json");
+            File.WriteAllText(catalog, kept[CavRuntime.DefaultCatalog]["envelope"].ToString());
+            var folder = CopyOfConverted("converted-shared");
+
+            var file = Path.Combine(Data, "shared" + CavModelPack.Extension);
+            await CavModelPack.BuildAsync(new[] { Model, ConvertedModel }, file, Fresh("shared-work"), new CavRuntimeOptions { Catalog = catalog, Source = folder });
+            Directory.Delete(folder, true);
+            File.Delete(catalog);
+            var dir = await CavModelPack.InstallAsync(file, Fresh("shared-player"));
+            using (var rt = new CavRuntime(new CavRuntimeOptions { DataDirectory = dir, Catalog = catalog }))
+            {
+                await Talks(rt, ConvertedModel);
+                await Talks(rt, Model);
+            }
+        }));
+
+        [Test]
+        public void PackRefusesAFolderWithoutConvertedModels()
+        {
+            var e = Assert.Throws<ArgumentException>(() => CavModelPack.BuildAsync(new[] { "x" }, Path.Combine(Data, "x.cavpack"), Path.Combine(Data, "x"),
+                new CavRuntimeOptions { Source = Data }).GetAwaiter().GetResult());
+            StringAssert.Contains("superblock.json", e.Message);
+        }
     }
 }

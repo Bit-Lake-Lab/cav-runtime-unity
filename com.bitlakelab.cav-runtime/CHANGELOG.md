@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1] - 2026-12-28
+
+- Model packs take models converted with the CavChat app, alone or beside the catalog's: *Converted
+  Models* in Build Model Pack, or `CavRuntimeOptions.Source` in `CavModelPack.BuildAsync`. Before, a pack
+  built with a `Source` could not find those models once installed. Packs of 0.1.0 still work.
+- A guide to convert, try and ship your own models: *Your own models*, in the package's documentation.
+- `CavModelPack.BuildAsync` refuses a `Source` that is not a folder of converted models.
+- The licence of the native libraries is final. The libraries are the same, CAV Runtime 0.10.0.
+- The repository is now `Bit-Lake-Lab/cav-runtime-unity`.
+
 ## [0.1.0] - 2026-12-28
 
 First version, for Unity 2022.3 LTS and Unity 6.
