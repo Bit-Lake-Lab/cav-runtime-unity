@@ -56,6 +56,7 @@ even when the model was loaded before. You can move it, if you change the path t
 |---|---|
 | `MESH-E-NOT-FOUND` | there is no repository in that folder, or no model with that name |
 | `MESH-E-CAVS`, "attempt to write a readonly database" | the folder does not allow writing |
+| `MESH-E-NOT-FOUND`, "is not in this cache" | the same, for a model that was loaded before |
 | `MESH-E-SOURCE-UNREACHABLE`, "no catalog" | the first start had no network to read the catalog. Connect once, or set `Catalog = ""` to use your models only |
 
 `InstalledAsync` lists the models of the catalog, not those of your folder.
