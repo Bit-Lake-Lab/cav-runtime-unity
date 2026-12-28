@@ -4,7 +4,7 @@
 `tiny-stories`, 1 MB. It writes small stories badly; it is here to test packs of converted models.
 
 The model is `stories260K` of [karpathy/tinyllamas](https://huggingface.co/karpathy/tinyllamas)
-(revision `0bd21da7698eaf29a0d7de3992de8a46ef624add`), under the MIT licence. It was made with the
+(revision `0bd21da7698eaf29a0d7de3992de8a46ef624add`), under the MIT licence ([LICENSE](LICENSE), of its author's llama2.c). It was made with the
 program inside CavChat:
 
 ```sh
