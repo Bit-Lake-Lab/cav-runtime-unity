@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.2] - 2026-12-30
+
+- CAV Runtime 0.13.0, from 0.10.0:
+  - Several characters can think and answer at once: calls to one model are answered together, up to sixteen of them.
+    Before, the second waited for the first to end. Together they usually finish sooner, and each one is slower than
+    alone.
+  - A long prompt no longer stops the answers already under way.
+  - Removing a model gives back all of its disk space.
+  - A data folder closed and opened again at once is no longer refused as in use.
+- Models installed by earlier versions stay installed.
+
 ## [0.1.1] - 2026-12-28
 
 - Model packs take models converted with the CavChat app, alone or beside the catalog's: *Converted

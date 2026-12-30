@@ -35,7 +35,7 @@ namespace BitLakeLab.Cav.Runtime
         public const string DefaultCatalog = "https://cavchat-api.bitlakelab.com/v1/models/catalog";
 
         /// <summary>This package's version.</summary>
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
 
         // The native engine works on this thread; mobile systems give a secondary thread little stack.
         private const int StackBytes = 8 * 1024 * 1024;
@@ -54,7 +54,7 @@ namespace BitLakeLab.Cav.Runtime
             set => _defaultDataDirectory = value;
         }
 
-        /// <summary>The native library's version (for instance 0.10.0), or null when it does not load here.</summary>
+        /// <summary>The native library's version (for instance 0.13.0), or null when it does not load here.</summary>
         public static string RuntimeVersion
         {
             get
