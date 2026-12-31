@@ -1,7 +1,7 @@
 {
   "name": "com.bitlakelab.cav-runtime",
   "displayName": "CAV Runtime",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "unity": "2022.3",
   "unityRelease": "0f1",
   "description": "AI models inside the game, on the player's machine: characters that talk (streaming, tools), typed decisions, embeddings, speech to text and text to speech. No server computes an answer.",
